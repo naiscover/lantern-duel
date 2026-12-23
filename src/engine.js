@@ -6,7 +6,7 @@ export const BEATS = { strike: "charge", guard: "strike", charge: "guard" };
 export const RULES = {
   hp: 100, winsNeeded: 2, damage: 25, superMul: 1.6, meterPerCharge: 0.5,
   intro: 1.6, pick: 4, showAt: 3, reveal: 1.9, clash: 1.7, roundEnd: 2.4,
-  releaseAt: 0.2, strikeTime: 0.6, travel: 0.35, hurtTime: 0.45,
+  releaseAt: 0.2, strikeTime: 0.6, travel: 0.35, hurtTime: 0.45, landAt: 0.32,
 };
 
 const fighter = () => ({ hp: RULES.hp, meter: 0, wins: 0, act: "idle", t: 0, pick: null });
@@ -50,11 +50,13 @@ function cue(m, c, ev) {
   if (c.do === "shoot") { m.shots.push({ from: c.who, x: 0, end: c.end ?? 1, super: !!c.super, reflected: !!c.reflected }); ev.push({ type: "release", who: c.who, super: !!c.super }); }
   if (c.do === "reflect") ev.push({ type: "reflect", who: c.who });
   if (c.do === "clash") ev.push({ type: "clash" });
+  if (c.do === "land") ev.push({ type: "land", who: c.who });
   if (c.do === "meter") { const was = f.meter; f.meter = Math.min(1, f.meter + RULES.meterPerCharge); if (was < 1 && f.meter === 1) ev.push({ type: "superReady", who: c.who }); }
   if (c.do === "hit") {
     const dmg = RULES.damage * (c.super ? RULES.superMul : 1);
     if (c.super) m.f[1 - c.who].meter = 0;
-    f.hp = Math.max(0, f.hp - dmg); act(f, "hurt"); ev.push({ type: "hit", who: c.who, dmg, super: c.super });
+    f.hp = Math.max(0, f.hp - dmg); act(f, f.hp ? "hurt" : "fall"); ev.push({ type: "hit", who: c.who, dmg, super: c.super });
+    if (!f.hp) m.script.push({ at: m.t + RULES.landAt, do: "land", who: c.who }); // knocked out: they stay down until the next round
   }
 }
 
@@ -72,7 +74,7 @@ export function step(m, picks, dt) {
     while (m.script.length && m.script[0].at <= m.t) cue(m, m.script.shift(), ev);
     m.f.forEach((f) => { if ((f.act === "strike" && f.t >= RULES.strikeTime) || (f.act === "hurt" && f.t >= RULES.hurtTime)) act(f, "idle"); });
     if (m.t >= RULES.clash) {
-      m.shots = []; m.f.forEach((f) => { f.pick = null; act(f, "idle"); });
+      m.shots = []; m.f.forEach((f) => { f.pick = null; if (f.hp) act(f, "idle"); });
       const down = m.f.findIndex((f) => f.hp <= 0);
       if (down >= 0) { m.winner = 1 - down; m.f[m.winner].wins++; go(m, "roundEnd"); ev.push({ type: "roundEnd", winner: m.winner }); }
       else { m.turn++; go(m, "pick"); ev.push({ type: "pick" }); }

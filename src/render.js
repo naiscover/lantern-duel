@@ -16,7 +16,7 @@ export async function createRenderer(canvas, base) {
   const ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
   const sprites = {}, sheets = {};
   await Promise.all([
-    ...NAMES.flatMap((n) => ["idle", "strike", "guard", "charge", "hurt", "cutin"].map(async (a) => { sprites[n + a] = await load(`${base}sprites/${n}_${a}.png`); })),
+    ...NAMES.flatMap((n) => ["idle", "strike", "guard", "charge", "hurt", "down", "cutin"].map(async (a) => { sprites[n + a] = await load(`${base}sprites/${n}_${a}.png`); })),
     ...Object.keys(FX).map(async (k) => { sheets[k] = await load(`${base}fx/${k}.png`); }),
   ]);
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -37,6 +37,7 @@ export async function createRenderer(canvas, base) {
     }
     if (e.type === "reflect" || e.type === "block") { play(e.who ? "hit-purple" : "hit-ice", HAND[e.who], GROUND - 2, { flip: e.who === 1, speed: 1.6 }); shake = 0.12; }
     if (e.type === "clash") { play("hit-ice", W / 2, GROUND - 2); play("hit-purple", W / 2, GROUND - 2, { flip: true }); shake = 0.25; }
+    if (e.type === "land") shake = 0.22;
     if (e.type === "reveal") effects = [];
   }
 
@@ -45,21 +46,34 @@ export async function createRenderer(canvas, base) {
     if (f.act === "strike") return ["strike", t < 0.13 ? 0 : t < RULES.releaseAt ? 1 : t < 0.34 ? 2 : t < 0.47 ? 3 : 4];
     if (f.act === "charge") return ["charge", Math.floor(now * 7) % 2];
     if (f.act === "guard" || f.act === "hurt") return [f.act, 0];
+    if (f.act === "fall") return ["down", t < 0.14 ? 0 : t < RULES.landAt ? 1 : t < 0.42 ? 2 : t < 0.56 ? 3 : 4];
     const k = Math.floor(now * 6 + i * 3) % 24;
     return ["idle", k === 20 ? 4 : k % 4];
   }
 
-  function drawFighter(f, i, down) {
-    const [act, k] = down ? ["hurt", 0] : frameOf(f, i), img = sprites[NAMES[i] + act];
-    let x = X[i]; if (act === "hurt" && !down) x += (i ? 1 : -1) * Math.round(5 * Math.sin(Math.min(1, f.t / RULES.hurtTime) * Math.PI));
-    if (f.act === "guard" && !down) shield(i);
-    if (f.act === "charge" && !down) aura(i, f.meter);
-    const y = GROUND - FEET + (down ? 3 : 0);
-    ctx.fillStyle = "#0d0c1c66"; ctx.fillRect(BODY[i] - 24, GROUND, 48, 2);
-    if (f.act === "hurt" && f.t < 0.08 && !down) {
+  function drawFighter(f, i) {
+    const [act, k] = frameOf(f, i), fell = f.act === "fall", img = sprites[NAMES[i] + act];
+    let x = X[i]; if (act === "hurt") x += (i ? 1 : -1) * Math.round(5 * Math.sin(Math.min(1, f.t / RULES.hurtTime) * Math.PI));
+    if (f.act === "guard") shield(i);
+    if (f.act === "charge") aura(i, f.meter);
+    const y = GROUND - FEET;
+    ctx.fillStyle = "#0d0c1c66"; ctx.fillRect(BODY[i] - (fell ? (i ? 28 : 44) : 24), GROUND + (fell ? 1 : 0), fell ? 72 : 48, fell ? 4 : 2);
+    if ((f.act === "hurt" || fell) && f.t < 0.08) {
       tc.globalCompositeOperation = "source-over"; tc.clearRect(0, 0, FW, FH); tc.drawImage(img, k * FW, 0, FW, FH, 0, 0, FW, FH);
       tc.globalCompositeOperation = "source-atop"; tc.fillStyle = "#ffffffd0"; tc.fillRect(0, 0, FW, FH); ctx.drawImage(tint, x, y);
     } else ctx.drawImage(img, k * FW, 0, FW, FH, x, y, FW, FH);
+  }
+  /** Dust kicked up by the landing, then stars circling a dizzy head. */
+  function knockout(f, i) {
+    const dir = i ? 1 : -1, p = (f.t - RULES.landAt) / 0.6, cx = BODY[i] + dir * 8, hx = BODY[i] + dir * 26;
+    if (p >= 0 && p < 1) for (let j = 0; j < 18; j++) {
+      const s = j % 2 ? 1 : -1, d = (1 - (1 - p) ** 3) * (22 + (j * 7) % 26), r = Math.max(1, Math.round((3 + (j % 3)) * (1 - p)));
+      ctx.fillStyle = j % 3 ? "#7d75a8" : "#b9b2d8"; ctx.fillRect(Math.round(cx + s * d), Math.round(GROUND - r - p * ((j * 5) % 12)), r, r);
+    }
+    if (f.t > 0.8) for (let j = 0; j < 3; j++) {
+      const a = (calm.matches ? 0 : now * 4) + (j * Math.PI * 2) / 3, x = Math.round(hx + Math.cos(a) * 14), y = Math.round(GROUND - 32 + Math.sin(a) * 4);
+      ctx.fillStyle = "#ffb067"; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); ctx.fillStyle = "#fff3dc"; ctx.fillRect(x, y, 1, 1);
+    }
   }
   function shield(i) {
     const c = i ? ["#6c28bd", "#c98bff", "#efd0ff"] : ["#3a8bd8", "#a6ecff", "#ffffff"], cx = HAND[i] - (i ? -2 : 2), dir = i ? -1 : 1;
@@ -126,8 +140,7 @@ export async function createRenderer(canvas, base) {
       ctx.fillStyle = snow ? "#dcfbff" : "#a34ff2"; ctx.fillRect(Math.round(p.x + Math.sin(now + i) * 5), Math.round(p.y), 1, 1);
     });
     drawEffects(true, dt);
-    const ko = m.phase === "roundEnd" || m.phase === "matchEnd";
-    [1, 0].forEach((i) => drawFighter(m.f[i], i, ko && m.winner !== null && m.winner !== i));
+    [1, 0].forEach((i) => { drawFighter(m.f[i], i); if (m.f[i].act === "fall") knockout(m.f[i], i); });
     m.shots.forEach(drawShot); drawEffects(false, dt); effects = effects.filter((e) => !e.dead);
   }
   return { draw, onEvent, clear() { effects = []; shake = 0; } };

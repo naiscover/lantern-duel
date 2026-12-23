@@ -30,6 +30,13 @@ test("two safe charges make the next win a super, which is then spent", () => {
   const hit = turn(m, "strike", null).find((e) => e.type === "hit"); assert.ok(hit.super); assert.equal(m.f[1].hp, 100 - 40); assert.equal(m.f[0].meter, 0);
 });
 test("best of three ends with a match winner", () => { const m = begin(); const ev = until(m, "matchEnd", ["strike", "charge"]); assert.equal(ev.at(-1).winner, 0); assert.equal(m.f[0].wins, 2); });
+test("the loser is knocked down, lands once, stays down, and gets up next round", () => {
+  const m = begin(); let ev = []; for (let i = 0; i < 3; i++) turn(m, "strike", "charge"); assert.equal(m.f[1].act, "idle");
+  ev = turn(m, "strike", "charge"); assert.equal(m.phase, "roundEnd"); assert.equal(m.f[1].act, "fall"); assert.equal(m.f[0].act, "idle");
+  assert.deepEqual(ev.filter((e) => e.type === "land"), [{ type: "land", who: 1 }]);
+  until(m, "intro"); assert.equal(m.f[1].act, "idle"); assert.equal(m.f[1].hp, 100);
+  until(m, "matchEnd", ["strike", "charge"]); assert.equal(m.f[1].act, "fall");
+});
 test("the computer never uses your current pick", () => {
   for (const mine of MOVES) { let s = 9; const rng = () => (s = (s * 16807) % 2147483647) / 2147483647; const m = begin(), ai = createAI(1, rng); m.f[0].pick = mine; m.t = 3; assert.equal(ai(m), (() => { let q = 9; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; const n = begin(); n.t = 3; return createAI(1, r)(n); })()); }
 });
