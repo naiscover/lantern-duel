@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lantern Duel: Mizore vs Vesper</title>
+<meta name="description" content="A pixel art magic duel you play with hand signs and a webcam.">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" width="320" height="180" role="img" aria-label="Mizore the fox and Vesper the devil on a festival stage"></canvas>
+  <div id="hud" hidden>
+    <div class="side" data-p="0"><p class="name">Mizore <span class="pips"></span></p><div class="bar hp"><i></i></div><div class="bar meter"><i></i></div><p class="state"></p></div>
+    <div id="clock" role="timer"></div>
+    <div class="side" data-p="1"><p class="name"><span class="pips"></span> Vesper</p><div class="bar hp"><i></i></div><div class="bar meter"><i></i></div><p class="state"></p></div>
+  </div>
+  <div id="cut" hidden><p></p><p></p></div>
+  <div id="pads" hidden><div class="pad" data-p="0" role="group" aria-label="Mizore moves"></div><div class="pad" data-p="1" role="group" aria-label="Vesper moves"></div></div>
+  <p id="call" aria-live="polite"></p>
+  <section id="menu">
+    <h1>Lantern Duel</h1>
+    <ul id="moves">
+      <li><b>Strike</b> <span>fox sign or horns</span><small>beats Charge</small></li>
+      <li><b>Guard</b> <span>open palm</span><small>beats Strike</small></li>
+      <li><b>Charge</b> <span>closed fist</span><small>beats Guard, fills super</small></li>
+    </ul>
+    <div id="buttons">
+      <button id="solo" class="main">Fight the computer</button>
+      <button id="versus">Two players</button>
+      <div id="controls" role="group" aria-label="Controls"><button id="useKeys" aria-pressed="true">Buttons</button><button id="useHands" aria-pressed="false">Hand signs</button></div>
+    </div>
+    <p id="note" role="status">Pick in secret before the timer ends. No camera needed.</p>
+  </section>
+  <figure id="cam" hidden><video id="video" playsinline muted></video><canvas id="dots" width="320" height="240"></canvas><figcaption id="seen">Show a hand</figcaption></figure>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
