@@ -13,8 +13,8 @@ A pixel art magic duel played with hand signs. Mizore the white fox faces Vesper
 Each turn you have four seconds to pick in secret with buttons, keys or hand signs. Both picks are then revealed together.
 Two safe charges fill the meter and turn your next win into a super. Best of three rounds. Esc pauses.
 
-Online, you are matched with someone near your rating, and wins move you up the leaderboard. Names are dealt out at random and kept in
-your browser, so there is no sign-up.
+Online, you are matched with someone near your rating, and wins move you up the leaderboard. You start with a random name and can choose
+your own after your first duel. Your player is kept in your browser, so there is no sign-up.
 
 ## Run it
 
@@ -27,6 +27,7 @@ npm test
 Online duels need the server too, in a second terminal:
 
 ```
+npm install
 cd server
 npm install
 npm run dev
@@ -43,6 +44,7 @@ fetched from Google's servers the first time you turn hand signs on.
 - `src/engine.js`: duel rules and the computer opponent. Pure logic, stepped at 60 Hz. The computer picks from past turns only and never sees your current pick.
 - `server/room.js`: one online duel. The server runs the engine and decides everything. Browsers only send picks.
 - `server/matchmaking.js`: pairing by rating, which widens the longer you wait, and Elo points.
+- `server/names.js`: checks chosen names, using [obscenity](https://github.com/jo3-l/obscenity) to keep the board clean.
 - `server/worker.js`: Cloudflare Durable Objects. One holds the queue and leaderboard (SQLite), and each match gets its own.
 - `src/replica.js`: the browser copy of an online duel.
 - `src/online.js`: sockets, reconnects and the leaderboard request.

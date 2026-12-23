@@ -51,20 +51,28 @@ function names() { sides.forEach((s, i) => { s.who.textContent = players && net 
 async function showBoard() {
   const rows = $("#board tbody"), line = (t) => { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = 5; td.textContent = t; tr.append(td); rows.replaceChildren(tr); };
   const p = online.me(); $("#me").innerHTML = p ? "You are <b></b>" : "You'll get a name when you find your first duel."; if (p) { $("#me b").textContent = p.name; $("#me").append(`, rating ${p.rating}`); }
+  $("#rename").hidden = !p?.games; $("#rename").textContent = p?.chosen ? "Change name" : "Choose a name"; naming(false);
   if (!rows.children.length) line("Loading...");
   try {
     const list = await online.board(); if (!list.length) return line("No duels yet. Be the first.");
     rows.replaceChildren(...list.map((r, i) => { const tr = document.createElement("tr"); tr.className = r.id === p?.id ? "mine" : ""; tr.append(...[i + 1, r.name, r.rating, r.wins, r.losses].map((v) => { const td = document.createElement("td"); td.textContent = v; return td; })); return tr; }));
   } catch (e) { console.warn(e); line("The leaderboard can't be reached right now."); }
 }
-function idle(text = "") { stopQueue?.(); stopQueue = null; $("#status").textContent = text; $("#find").textContent = "Find a duel"; }
+function naming(open) { $("#nameForm").hidden = !open; $("#meRow").hidden = open; if (open) { $("#nameBox").value = online.me().name; $("#nameBox").select(); } }
+$("#rename").onclick = () => { $("#status").textContent = ""; naming(true); }; $("#nameCancel").onclick = () => { $("#status").textContent = ""; naming(false); $("#rename").focus(); };
+$("#nameForm").onsubmit = async (e) => {
+  e.preventDefault(); const save = $("#nameSave"); if (save.disabled) return; save.disabled = true;
+  const error = await online.rename($("#nameBox").value); save.disabled = false; $("#status").textContent = error ?? "Name saved.";
+  if (error) $("#nameBox").focus(); else { await showBoard(); if (!$("#lobby").hidden) $("#rename").focus(); }
+};
+function idle(text = "") { $("#rename").hidden = !online.me()?.games; stopQueue?.(); stopQueue = null; $("#status").textContent = text; $("#find").textContent = "Find a duel"; }
 function openLobby(heading, text) { openMenu(heading, note.textContent, "lobby"); idle(text); showBoard(); }
 function find() {
   if (stopQueue) return idle();
-  unlock(); $("#find").textContent = "Stop looking"; $("#status").textContent = "Connecting...";
+  unlock(); naming(false); $("#rename").hidden = true; $("#find").textContent = "Stop looking"; $("#status").textContent = "Connecting...";
   const hint = setTimeout(() => { if (stopQueue) $("#status").textContent = "Still looking. Someone else has to be online: send a friend the link."; }, 15000);
   stopQueue = online.queue({
-    queued() { $("#status").textContent = "Looking for an opponent..."; showBoard(); },
+    queued() { $("#status").textContent = "Looking for an opponent..."; showBoard(); $("#rename").hidden = true; },
     matched(seat) { clearTimeout(hint); stopQueue = null; $("#status").textContent = "Found one!"; $("#find").disabled = $("#back").disabled = true; link = online.joinDuel(seat, { message: fromServer, lost: () => { if (net) say("Reconnecting...", 30); } }); },
     failed(text) { clearTimeout(hint); idle(text); },
   });
@@ -90,7 +98,7 @@ function finishOnline(msg) {
   net.apply(msg).forEach(handle); match = net.match; const won = msg.winner === net.side, side = net.side; mode = null; net = link = null; lead = freeze = 0;
   if (msg.type === "gone") return openLobby("Connection lost", "The duel couldn't be recovered.");
   if (msg.winner === null) return openLobby("No winner", "That one doesn't count.");
-  if (msg.rating !== null) online.setRating(msg.rating);
+  if (msg.points !== null) online.finished(msg.rating);
   openLobby(`${NAMES[msg.winner]} wins!`, `${WHY[msg.reason][won ? 0 : 1]} ${msg.points === null ? "The rating couldn't be saved." : `${msg.points > 0 ? "+" : ""}${msg.points} rating.`}`);
 }
 function quit(open) { if (panLeft) return; if (!open) { quitOpen = false; document.body.classList.remove("quitting"); closeMenu(); return; } openMenu("Leave?", note.textContent, "quit"); quitOpen = true; }

@@ -43,6 +43,12 @@ h1{font-size:max(32px,9cqw);line-height:1;font-weight:700;color:var(--paper);tex
 #home,#lobby{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center}
 #lobby{gap:1cqw;margin-top:1.4cqw;font-size:max(13px,1.8cqw)}
 #me,#status:not(:empty){background:#14132ae0;padding:.3cqw 1cqw}
+#meRow,#nameForm{display:flex;gap:1cqw;align-items:center;justify-content:center;flex-wrap:wrap}
+#meRow button,#nameForm :is(button,input){font-size:max(13px,1.6cqw);padding:.3cqw 1cqw;min-height:32px}
+#nameForm{background:#14132ae0;padding:.4cqw 1cqw}
+#nameForm input{font-family:inherit;color:var(--paper);background:var(--night);border:max(2px,.3cqw) solid var(--paper);width:17ch;border-radius:0}
+#nameForm input:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.who{overflow-wrap:anywhere}
 #me b{color:var(--lamp);font-weight:600}
 #board{background:#14132ae0;border-collapse:collapse;width:min(56cqw,560px);min-width:290px;font-size:max(12px,1.7cqw)}
 #board caption{background:#14132ae0;color:var(--lamp);padding:.5cqw 0 0;font-weight:600;font-size:1.15em}

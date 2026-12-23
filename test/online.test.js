@@ -99,3 +99,9 @@ test("ratings: even is 16, an upset is worth more, and a win is always worth som
   assert.equal(stake(1000, 1000), 16); assert.ok(stake(1000, 1400) > 28); assert.ok(stake(1400, 1000) < 4); assert.equal(stake(3000, 100), 1);
 });
 test("guest names fit the board", () => { for (let i = 0; i < 200; i++) assert.match(guestName(), /^[A-Z][a-z]+ [A-Z][a-z]+ \d\d$/); });
+
+test("chosen names are tidied, and bad ones are turned away", async () => {
+  const { checkName } = await import("../server/names.js");
+  for (const [raw, name] of [["  Ivan  ", "Ivan"], ["Fox   Fan", "Fox Fan"], ["x_Vesper-99", "x_Vesper-99"], ["O'Neil Jr.", "O'Neil Jr."], ["Scunthorpe", "Scunthorpe"], ["Cassandra", "Cassandra"], ["ＦＯＸ", "FOX"]]) assert.deepEqual(checkName(raw), { name });
+  for (const raw of ["", " ", "a", "a".repeat(17), "12345", "...", "<b>hi</b>", "名前です", "a\u200bb", "😀😀", null, 42, {}, ["ab"], "fuck", "FuCk you", "f u c k", "sh1t", "n1gger", "f.u.c.k"]) assert.ok(checkName(raw).error, `should refuse ${JSON.stringify(raw)}`);
+});

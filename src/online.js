@@ -5,7 +5,15 @@ const KEY = "lantern-duel-player", ws = (path) => new WebSocket(SERVER.replace(/
 const read = (e) => { try { return JSON.parse(e.data); } catch { return {}; } };
 export const me = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 const remember = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private window: a new name next time */ } };
-export const setRating = (rating) => remember({ ...me(), rating });
+export const finished = (rating) => { const p = me(); remember({ ...p, rating: rating ?? p.rating, games: (p.games ?? 0) + 1 }); };
+/** Save a chosen name. Returns an error to show, or null. */
+export async function rename(name) {
+  const { id, secret } = me();
+  try {
+    const r = await (await fetch(`${SERVER}/name`, { method: "POST", body: JSON.stringify({ id, secret, name }), signal: AbortSignal.timeout(8000) })).json();
+    if (!r.name) return r.error ?? "That didn't save. Try again."; remember({ ...me(), name: r.name, chosen: true }); return null;
+  } catch { return "The server isn't answering. Try again soon."; }
+}
 
 export async function board() {
   const r = await fetch(`${SERVER}/leaderboard`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`Leaderboard: ${r.status}`);
@@ -20,7 +28,7 @@ export function queue(on) {
   s.onopen = () => { const p = me(); s.send(JSON.stringify({ type: "queue", id: p?.id, secret: p?.secret })); };
   s.onmessage = (e) => {
     const m = read(e);
-    if (m.type === "queued") { clearTimeout(slow); remember({ ...m.player, secret: m.secret }); if (!done) on.queued(m.player); }
+    if (m.type === "queued") { clearTimeout(slow); const was = me(); remember({ ...m.player, secret: m.secret, chosen: was?.id === m.player.id && was.chosen }); if (!done) on.queued(m.player); }
     if (m.type === "matched") finish(on.matched, m);
     if (m.type === "elsewhere") finish(on.failed, "You're looking for a duel in another tab.");
     if (m.type === "error") finish(on.failed, "That duel couldn't start. Try again.");

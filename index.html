@@ -34,7 +34,8 @@
     <p id="note" role="status">Pick in secret before the timer ends. No camera needed.</p>
     </div>
     <div id="lobby" hidden>
-      <p id="me"></p>
+      <div id="meRow"><p id="me"></p><button id="rename" hidden>Choose a name</button></div>
+      <form id="nameForm" hidden><label for="nameBox">Your name</label><input id="nameBox" minlength="2" maxlength="16" required autocomplete="off" spellcheck="false"><button id="nameSave" class="main">Save</button><button id="nameCancel" type="button">Cancel</button></form>
       <table id="board"><caption>Leaderboard</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Rating</th><th scope="col">Won</th><th scope="col">Lost</th></tr></thead><tbody></tbody></table>
       <p id="status" role="status"></p>
       <div id="lobbyButtons"><button id="find" class="main">Find a duel</button><button id="back">Back</button></div>

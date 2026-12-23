@@ -2,6 +2,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { createRoom } from "./room.js";
 import { pair, stake, guestName, START } from "./matchmaking.js";
+import { checkName } from "./names.js";
 
 const SEASON = "season-1"; // a new name starts a new leaderboard with new players
 const read = (data) => { if (typeof data !== "string" || data.length > 500) return {}; try { const v = JSON.parse(data); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
@@ -14,7 +15,9 @@ export default {
     if (!ok) return new Response("Origin not allowed", { status: 403 });
     if (!(await env.LIMIT.limit({ key: req.headers.get("CF-Connecting-IP") ?? "local" })).success) return new Response("Too many requests", { status: 429 });
     const lobby = env.LOBBY.getByName(SEASON), room = pathname.match(/^\/duel\/([0-9a-f-]{36})$/)?.[1];
-    if (pathname === "/leaderboard" && req.method === "GET") return Response.json(await lobby.board(), { headers: { "Access-Control-Allow-Origin": origin ?? "*", Vary: "Origin", "Cache-Control": "max-age=5" } });
+    const cors = { "Access-Control-Allow-Origin": origin ?? "*", Vary: "Origin" };
+    if (pathname === "/leaderboard" && req.method === "GET") return Response.json(await lobby.board(), { headers: { ...cors, "Cache-Control": "no-cache" } });
+    if (pathname === "/name" && req.method === "POST") { const r = await lobby.rename(read(await req.text())); return Response.json(r, { status: r.error ? 400 : 200, headers: cors }); }
     if (pathname !== "/queue" && !room) return new Response("Not found", { status: 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     return (room ? env.DUELS.getByName(room) : lobby).fetch(req);
@@ -26,6 +29,7 @@ export class Lobby extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players(id TEXT PRIMARY KEY, secret TEXT NOT NULL, name TEXT NOT NULL, rating INTEGER NOT NULL, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0);
       CREATE INDEX IF NOT EXISTS by_rating ON players(rating DESC);
+      CREATE INDEX IF NOT EXISTS by_name ON players(name COLLATE NOCASE);
       CREATE TABLE IF NOT EXISTS results(room TEXT PRIMARY KEY, winner TEXT NOT NULL, loser TEXT NOT NULL, points INTEGER NOT NULL, at INTEGER NOT NULL);`);
   }
   // Hibernating sockets: people can wait in the queue while this object sleeps. Their place lives in the attachment.
@@ -44,11 +48,20 @@ export class Lobby extends DurableObject {
 
   async player(id, secret) {
     if (typeof id === "string" && typeof secret === "string") {
-      const [row] = this.sql.exec("SELECT id, name, rating FROM players WHERE id = ? AND secret = ?", id, await hash(secret)); if (row) return { player: row, secret };
+      const [row] = this.sql.exec("SELECT id, name, rating, wins + losses AS games FROM players WHERE id = ? AND secret = ?", id, await hash(secret)); if (row) return { player: row, secret };
     }
-    const player = { id: crypto.randomUUID(), name: guestName(), rating: START }; secret = crypto.randomUUID();
+    const player = { id: crypto.randomUUID(), name: guestName(), rating: START, games: 0 }; secret = crypto.randomUUID();
     this.sql.exec("INSERT INTO players(id, secret, name, rating) VALUES(?, ?, ?, ?)", player.id, await hash(secret), player.name, player.rating);
     return { player, secret };
+  }
+  /** Only the holder of the secret can rename a player, and only once they have finished a duel. */
+  async rename({ id, secret, name: wanted }) {
+    if (typeof id !== "string" || typeof secret !== "string") return { error: "Play a duel first." };
+    const { name, error } = checkName(wanted); if (error) return { error };
+    const key = await hash(secret), [me] = this.sql.exec("SELECT wins + losses AS games FROM players WHERE id = ? AND secret = ?", id, key);
+    if (!me?.games) return { error: "Play a duel first." };
+    const [taken] = this.sql.exec("SELECT 1 FROM players WHERE name = ? COLLATE NOCASE AND id <> ?", name, id); if (taken) return { error: "Someone already has that name." };
+    this.sql.exec("UPDATE players SET name = ? WHERE id = ?", name, id); return { name };
   }
   async match() {
     const queue = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN).map((ws) => ({ ws, ...ws.deserializeAttachment() })).filter((p) => p.id);

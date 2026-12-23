@@ -20,5 +20,5 @@ export const stake = (winner, loser) => Math.max(1, Math.round(K * (1 - 1 / (1 +
 
 const A = ["Quiet", "Amber", "Paper", "Misty", "Velvet", "Silver", "Sleepy", "Brave", "Crimson", "Frosty", "Hidden", "Lucky", "Moonlit", "Restless", "Gentle", "Wild"];
 const B = ["Lantern", "Fox", "Ember", "Comet", "Moth", "Drum", "Maple", "Crane", "Shrine", "Candle", "Raven", "Koi", "Mask", "Willow", "Spark", "Tanuki"];
-/** Names are dealt out, not typed, so the public board needs no moderation and holds nothing personal. */
+/** Everyone starts with a dealt name. They can choose their own after a duel. */
 export const guestName = (rng = Math.random) => `${A[Math.floor(rng() * A.length)]} ${B[Math.floor(rng() * B.length)]} ${10 + Math.floor(rng() * 90)}`;
