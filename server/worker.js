@@ -3,6 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createRoom } from "./room.js";
 import { pair, stake, guestName, START } from "./matchmaking.js";
 
+const SEASON = "season-1"; // a new name starts a new leaderboard with new players
 const read = (data) => { if (typeof data !== "string" || data.length > 500) return {}; try { const v = JSON.parse(data); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 const say = (ws, msg) => { try { ws.send(JSON.stringify(msg)); } catch { /* already gone */ } };
 const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -12,7 +13,7 @@ export default {
     const origin = req.headers.get("Origin"), ok = !origin || env.ORIGINS.split(",").includes(origin), { pathname } = new URL(req.url);
     if (!ok) return new Response("Origin not allowed", { status: 403 });
     if (!(await env.LIMIT.limit({ key: req.headers.get("CF-Connecting-IP") ?? "local" })).success) return new Response("Too many requests", { status: 429 });
-    const lobby = env.LOBBY.getByName("main"), room = pathname.match(/^\/duel\/([0-9a-f-]{36})$/)?.[1];
+    const lobby = env.LOBBY.getByName(SEASON), room = pathname.match(/^\/duel\/([0-9a-f-]{36})$/)?.[1];
     if (pathname === "/leaderboard" && req.method === "GET") return Response.json(await lobby.board(), { headers: { "Access-Control-Allow-Origin": origin ?? "*", Vary: "Origin", "Cache-Control": "max-age=5" } });
     if (pathname !== "/queue" && !room) return new Response("Not found", { status: 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
@@ -89,7 +90,7 @@ export class Duel extends DurableObject {
   }
   async finish(id, winner, reason) {
     let score = null;
-    if (winner !== null) try { score = await this.env.LOBBY.getByName("main").report(id, this.seats[winner].id, this.seats[1 - winner].id); } catch (e) { console.error("report failed", e); }
+    if (winner !== null) try { score = await this.env.LOBBY.getByName(SEASON).report(id, this.seats[winner].id, this.seats[1 - winner].id); } catch (e) { console.error("report failed", e); }
     this.sockets.forEach((ws, i) => { if (!ws) return; say(ws, { type: "result", winner, reason, points: score && (i === winner ? score.points : -score.points), rating: score && (i === winner ? score.winner : score.loser) }); ws.close(1000); });
     this.sockets = [null, null]; this.room = null;
   }
