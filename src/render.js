@@ -123,14 +123,15 @@ export async function createRenderer(canvas, base) {
   /** Two slams: the panels landing, then the picks being shown. */
   const cutShake = (t) => 9 * Math.exp(-t * 6) + (t > STAMP ? 6 * Math.exp(-(t - STAMP) * 8) : 0);
 
-  function draw(m, dt) {
+  /** `look` tilts the camera: 0 is the stage, 1 is the open sky one screen above it. */
+  function draw(m, dt, look = 0) {
     now += dt; shake = Math.max(0, shake - dt);
     if (m.phase === "reveal") {
       const k = calm.matches ? 0 : cutShake(m.t); ctx.setTransform(1, 0, 0, 1, Math.round(Math.sin(now * 95) * k), Math.round(Math.cos(now * 77) * k * 0.8));
       return drawCut(m.t);
     }
     const total = m.f[0].hp + m.f[1].hp, lead = total ? m.f[0].hp / total : 0.5; sway += (lead - sway) * Math.min(1, dt * 2);
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(back, 0, 0); sky(ctx, calm.matches ? 0 : now);
+    ctx.setTransform(1, 0, 0, 1, 0, Math.round(look * H)); ctx.drawImage(back, 0, -H); sky(ctx, calm.matches ? 0 : now);
     // The night leans towards whoever is winning.
     const tilt = (sway - 0.5) * 2; ctx.fillStyle = tilt > 0 ? `rgba(90,190,255,${tilt * 0.22})` : `rgba(140,50,220,${-tilt * 0.26})`; ctx.fillRect(0, 0, W, GROUND);
     if (shake > 0 && !calm.matches) ctx.translate(Math.round(Math.sin(now * 90) * shake * 12), Math.round(Math.cos(now * 70) * shake * 6));
@@ -147,8 +148,14 @@ export async function createRenderer(canvas, base) {
 }
 
 function paintBackground() {
-  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  const c = document.createElement("canvas"); c.width = W; c.height = H * 2; const g = c.getContext("2d"); g.translate(0, H); // the top half is the open sky
   const r = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
+  const deep = ["#0b0a1b", "#0d0c1f", "#0f0e23", "#121128", "#14132b", "#17162f"]; // night, thinning towards the horizon
+  deep.forEach((col, k) => { const y = -H + k * 34; r(0, y, W, H, col); if (k) for (let d = 1; d < 9; d++) for (let x = (d * 3) % 5; x < W; x += 1 + d) r(x, y - d, 1, 1, col); });
+  for (let i = 0; i < 900; i++) { // milky way
+    const a = ((i * 0.618034) % 1) * W, n = Math.sin(i * 12.9898) * 43758.5453, m = Math.sin(i * 78.233) * 12543.123, d = (n - Math.floor(n)) + (m - Math.floor(m)) - 1;
+    r(Math.round(a), Math.round(-40 - a * 0.33 + d * 34), i % 5 ? 1 : 2, 1, Math.abs(d) < 0.3 ? (i % 9 ? "#2b2857" : "#4d4a86") : "#1d1b3d");
+  }
   r(0, 0, W, 60, "#17162f"); r(0, 60, W, 50, "#1e1c3d"); r(0, 110, W, 50, "#29254f");
   for (let y = -15; y <= 15; y++) { const w = Math.round(Math.sqrt(225 - y * y)); r(160 - w, 58 + y, w * 2, 1, "#f1e4bd"); } r(152, 50, 5, 3, "#dccb9c"); r(163, 62, 7, 4, "#dccb9c");
   for (let x = 0; x < W; x++) { const a = Math.round(112 - 16 * Math.sin(x / 38) - 7 * Math.sin(x / 13 + 1)); r(x, a, 1, GROUND - a, "#221f45"); }
@@ -169,13 +176,15 @@ function createFestival() {
   return (g, t) => {
     const r = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), w, h); };
     for (let i = 0; i < 60; i++) { const b = Math.sin(t * (1 + (i % 5) * 0.5) + i * 2.1); if (b > -0.5) r((i * 97) % W, (i * 37) % 88, 1, 1, b > 0.6 ? "#f4f2ff" : i % 3 ? "#5c5a8c" : "#a9a6d4"); }
+    for (let i = 0; i < 110; i++) { const b = Math.sin(t * (0.8 + (i % 5) * 0.4) + i * 1.7), x = (i * 89) % W, y = -((i * 67) % H) - 1; if (b < -0.6) continue; r(x, y, 1, 1, b > 0.5 ? "#f4f2ff" : i % 3 ? "#6b68a0" : "#a9a6d4"); if (i % 13 === 0 && b > 0.3) { r(x - 1, y, 3, 1, "#c9c6f0"); r(x, y - 1, 1, 3, "#c9c6f0"); r(x, y, 1, 1, "#ffffff"); } }
+    { const n = Math.floor(t / 4.3), p = (t - n * 4.3) / 0.7, x = 40 + ((n * 113) % 200), y = -170 + ((n * 47) % 80); if (t && p < 1) for (let j = 0; j < 16; j++) r(x + p * 90 - j * 2, y + p * 36 - j * 0.8, 2, 1, j < 3 ? "#ffffff" : j < 8 ? "#a9a6d4" : "#4d4a86"); } // shooting star
     for (let k = 0; k < 2; k++) { // fireworks, each on its own beat
       const T = 5.5 + k * 1.7, n = Math.floor((t + k * 2.6) / T), p = (t + k * 2.6) - n * T, x = 50 + ((n * 83 + k * 131) % 220), y = 26 + ((n * 17 + k * 9) % 26), c = [["#ffd08a", "#ef7d48"], ["#a6ecff", "#3a8bd8"], ["#efd0ff", "#a34ff2"]][(n + k) % 3];
       if (p < 0.8) r(x, 110 - (110 - y) * (p / 0.8), 1, 4, c[0]);
       else if (p < 2.1) { const q = (p - 0.8) / 1.3, e = 1 - (1 - q) ** 3; for (let j = 0; j < 26; j++) { const a = (j / 26) * Math.PI * 2, d = e * (j % 2 ? 24 : 15); if (q < 0.65 || (j + Math.floor(t * 20)) % 3) r(x + Math.cos(a) * d, y + Math.sin(a) * d + q * q * 10, q < 0.5 ? 2 : 1, q < 0.5 ? 2 : 1, c[q < 0.45 ? 0 : 1]); } }
     }
-    [[0, 48, 74, 3], [130, 66, 96, 4.5], [250, 36, 60, 2.4]].forEach(([o, y, w, v]) => { const x = ((o + t * v) % (W + w)) - w; g.globalAlpha = 0.55; r(x, y, w, 3, "#3b3768"); r(x + 9, y - 3, w * 0.55, 3, "#3b3768"); r(x + 16, y + 3, w * 0.6, 2, "#322e5b"); g.globalAlpha = 1; });
-    for (let i = 0; i < 8; i++) { const p = (t * (0.025 + (i % 3) * 0.008) + i * 0.137) % 1, x = 18 + ((i * 47) % 290) + Math.sin(t * 0.6 + i) * 6, y = 108 - p * 120; r(x - 1, y, 3, 4, "#ef7d48"); r(x, y + 1, 1, 2, "#ffe2a6"); } // sky lanterns
+    [[0, 48, 74, 3], [130, 66, 96, 4.5], [250, 36, 60, 2.4], [40, -28, 110, 5], [210, -62, 80, 3.4], [120, -128, 70, 2.2]].forEach(([o, y, w, v]) => { const x = ((o + t * v) % (W + w)) - w; g.globalAlpha = 0.55; r(x, y, w, 3, "#3b3768"); r(x + 9, y - 3, w * 0.55, 3, "#3b3768"); r(x + 16, y + 3, w * 0.6, 2, "#322e5b"); g.globalAlpha = 1; });
+    for (let i = 0; i < 20; i++) { const p = (t * (0.01 + (i % 3) * 0.0032) + i * 0.137) % 1, x = 18 + ((i * 47) % 290) + Math.sin(t * 0.6 + i) * 6, y = 108 - p * 300; r(x - 1, y, 3, 4, "#ef7d48"); r(x, y + 1, 1, 2, "#ffe2a6"); } // sky lanterns
     [96, 105, 113, 200, 209, 217].forEach((x, i) => { const y = 145 - Math.max(0, Math.round(Math.sin(t * (2 + (i % 3) * 0.4) + i * 1.9) * 2)); r(x, y, 6, 6, "#17142f"); r(x - 1, y + 6, 8, GROUND - y - 6, "#17142f"); if (i % 3 === 1) r(x + 7, y - 3 + Math.round(Math.sin(t * 5 + i)), 2, 6, "#17142f"); }); // crowd
     [6, 58, 226, 278].forEach((x, i) => { const f = 0.12 + 0.1 * Math.sin(t * 7 + i * 2) * Math.sin(t * 3.1 + i); g.globalAlpha = Math.max(0, f); r(x + 6, 136, 24, 12, "#ffe2a6"); g.globalAlpha = 1; const s = (t * 0.5 + i * 0.3) % 1; r(x + 18 + Math.sin(t * 2 + i) * 2, 121 - s * 14, 2, 2, s < 0.6 ? "#4d4377" : "#3b3768"); });
     for (let x = 0; x < W; x++) r(x, wire(x, t), 1, 1, "#4d4377");
