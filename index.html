@@ -10,15 +10,16 @@
 <main id="stage">
   <canvas id="game" width="320" height="180" role="img" aria-label="Mizore the fox and Vesper the devil on a festival stage"></canvas>
   <div id="hud" hidden>
-    <div class="side" data-p="0"><p class="name">Mizore <span class="pips"></span></p><div class="bar hp"><i></i></div><div class="bar meter"><i></i></div><p class="state"></p></div>
+    <div class="side" data-p="0"><p class="name"><span class="who">Mizore</span> <span class="pips"></span></p><div class="bar hp"><i></i></div><div class="bar meter"><i></i></div><p class="state"></p></div>
     <div id="clock" role="timer"></div>
-    <div class="side" data-p="1"><p class="name"><span class="pips"></span> Vesper</p><div class="bar hp"><i></i></div><div class="bar meter"><i></i></div><p class="state"></p></div>
+    <div class="side" data-p="1"><p class="name"><span class="pips"></span> <span class="who">Vesper</span></p><div class="bar hp"><i></i></div><div class="bar meter"><i></i></div><p class="state"></p></div>
   </div>
   <div id="cut" hidden><p></p><p></p></div>
   <div id="pads" hidden><div class="pad" data-p="0" role="group" aria-label="Mizore moves"></div><div class="pad" data-p="1" role="group" aria-label="Vesper moves"></div></div>
   <p id="call" aria-live="polite"></p>
   <div id="sky"><section id="menu">
     <h1>Lantern Duel</h1>
+    <div id="home">
     <ul id="moves">
       <li><b>Strike</b> <span>fox sign or horns</span><small>beats Charge</small></li>
       <li><b>Guard</b> <span>open palm</span><small>beats Strike</small></li>
@@ -27,9 +28,18 @@
     <div id="buttons">
       <button id="solo" class="main">Fight the computer</button>
       <button id="versus">Two players</button>
+      <button id="online" hidden>Play online</button>
       <div id="controls" role="group" aria-label="Controls"><button id="useKeys" aria-pressed="true">Buttons</button><button id="useHands" aria-pressed="false">Hand signs</button></div>
     </div>
     <p id="note" role="status">Pick in secret before the timer ends. No camera needed.</p>
+    </div>
+    <div id="lobby" hidden>
+      <p id="me"></p>
+      <table id="board"><caption>Leaderboard</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Rating</th><th scope="col">Won</th><th scope="col">Lost</th></tr></thead><tbody></tbody></table>
+      <p id="status" role="status"></p>
+      <div id="lobbyButtons"><button id="find" class="main">Find a duel</button><button id="back">Back</button></div>
+    </div>
+    <div id="quit" hidden><p>The duel goes on while this is open.</p><button id="stay" class="main">Keep fighting</button><button id="leave">Give up the duel</button></div>
   </section></div>
   <figure id="cam" hidden><video id="video" playsinline muted></video><canvas id="dots" width="320" height="240"></canvas><figcaption id="seen">Show a hand</figcaption></figure>
 </main>

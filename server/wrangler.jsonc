@@ -1,0 +1,13 @@
+{
+  "name": "lantern-duel",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "observability": { "enabled": true },
+  // Sites whose pages may connect.
+  "vars": { "ORIGINS": "https://naiscover.github.io,http://localhost:5176,http://127.0.0.1:5176" },
+  // Per address: plenty for a few people sharing one, with room for reconnects.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 90, "period": 60 } }],
+  "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }, { "name": "DUELS", "class_name": "Duel" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Duel"] }]
+}

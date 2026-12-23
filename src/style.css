@@ -17,6 +17,7 @@ body{background:var(--night);color:var(--paper);font-family:"Pixelify Sans",mono
 .meter.full i{background:var(--paper)}
 #clock.show{color:var(--lamp)}
 #pads{position:absolute;inset:auto 1.5% 1%;display:flex;justify-content:space-between;pointer-events:none}
+.pad[data-p="1"]{margin-left:auto}
 .pad{display:flex;gap:.6cqw;pointer-events:auto}
 .pad button{padding:.4cqw .9cqw;font-size:max(13px,1.7cqw)}
 .pad kbd{font:inherit;color:var(--lamp);margin-left:.5em}
@@ -39,6 +40,19 @@ body{background:var(--night);color:var(--paper);font-family:"Pixelify Sans",mono
 #menu.pan{transition:none;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#menu,#menu.up{transition:none}}
 h1{font-size:max(32px,9cqw);line-height:1;font-weight:700;color:var(--paper);text-shadow:.5cqw .5cqw 0 var(--red)}
+#home,#lobby{flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center}
+#lobby{gap:1cqw;margin-top:1.4cqw;font-size:max(13px,1.8cqw)}
+#me,#status:not(:empty){background:#14132ae0;padding:.3cqw 1cqw}
+#me b{color:var(--lamp);font-weight:600}
+#board{background:#14132ae0;border-collapse:collapse;width:min(56cqw,560px);min-width:290px;font-size:max(12px,1.7cqw)}
+#board caption{background:#14132ae0;color:var(--lamp);padding:.5cqw 0 0;font-weight:600;font-size:1.15em}
+#board th{color:#c9c3e6;font-weight:400}#board th,#board td{padding:.2cqw 1cqw;text-align:right}#board :is(th,td):nth-child(2){text-align:left;width:60%}
+#board .mine{background:var(--plum);color:var(--lamp)}#board [colspan]{text-align:center!important}
+#board tr:last-child td{padding-bottom:.6cqw}
+#status{min-height:1.3em;margin-top:auto}
+#lobbyButtons{display:flex;gap:1cqw}
+body.quitting :is(#call,#cut){display:none}
+#quit{margin:auto;display:flex;flex-direction:column;gap:1cqw;background:#14132af0;padding:2cqw 3cqw;font-size:max(13px,1.8cqw)}
 #moves{list-style:none;padding:1.2cqw 2cqw;display:flex;gap:3cqw;background:#14132ae0;font-size:max(12px,1.7cqw);margin-top:2cqw}
 #moves b{display:block;color:var(--lamp);font-size:1.3em;font-weight:600}
 #moves small{display:block;font-size:max(11px,.85em);color:#c9c3e6}
